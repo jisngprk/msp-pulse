@@ -1,0 +1,129 @@
+# MSP Pulse — Codegeist 2026 Forge 앱
+# 배포 사이트: jisngprk.atlassian.net (2026-12-10 Park 제공, Atlassian 계정 Google 가입)
+# 배포 상태: development 환경 버전 2.1.0 배포·설치 완료 (2026-12-10, test_log.md 참조).
+# app.id는 실제 발급 id다.
+app:
+  id: ari:cloud:ecosystem::app/5824487c-9761-4d87-92a3-4661c5b33f41
+  runtime:
+    name: nodejs24.x
+  name: MSP Pulse
+  description: MSP 인시던트 트라이어지, 담당자 추천, 자가치유 승인, FinOps를 Jira와 Rovo에서 한 번에 보여주는 앱.
+
+# Forge manifest의 permissions는 scopes 목록이다.
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - storage:app
+    # write:jira-work (2026-12-11 루프 2 추가): 자가치유 승인 시 해당 이슈에
+    # 실행 요청 코멘트를 작성하는 데 필요하다. 스코프 추가는 메이저 버전
+    # 업그레이드 + 조직 관리자 재승인을 유발하므로, 배포 전 Park이 확인해야
+    # 한다. 승인 전에는 코멘트 작성이 실패하고 승인 기록(Storage)만 남는다.
+    - write:jira-work
+    # Teamwork Graph 읽기 스코프 (2026-12-11 추가). Graph 호출은
+    # src/resolvers/teamworkGraph.ts의 진단 resolver로만 하며, 스코프가
+    # 조직 관리자 승인을 받아야 실제 호출이 데이터를 반환한다. 승인 전에는
+    # 유사 이슈를 JQL 검색으로 찾는다. 자세한 것은 해당 파일 참조.
+    - read:graph:issue:jira
+    - read:graph:user:atlassian
+
+modules:
+  jira:issuePanel:
+    - key: msp-pulse-panel
+      resource: main
+      render: native
+      resolver:
+        function: resolver
+      title: MSP Pulse
+      description: 이슈 트라이어지 결과, 3경로 비교, 유사 이슈/결정, 자가치유 액션, FinOps를 보여준다.
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:issueAction:
+    - key: msp-pulse-triage-action
+      function: resolver
+      title: MSP Pulse로 트라이어지 실행
+      description: 현재 이슈에 대해 트라이어지를 실행하고 결과를 패널에 반영한다.
+  rovo:agent:
+    - key: msp-pulse-agent
+      name: MSP Pulse
+      description: MSP 인시던트를 트라이어지하고, 담당자를 추천하며, 자가치유 액션 승인을 돕는 에이전트.
+      prompt: |
+        당신은 MSP Pulse 에이전트입니다. MSP(관리형 서비스 제공자) 운영팀이
+        Jira 이슈로 들어오는 인시던트를 빠르게 처리하도록 돕습니다.
+        1. 트라이어지: 이슈 요약·설명·라벨을 보고 심각도(P1~P4), 카테고리(결제/인증/DB/보안/비용 등),
+           신뢰도를 판단하고 근거를 한두 문장으로 설명합니다.
+        2. 담당자 추천: 과거 유사 이슈의 담당자·해결 기록(Teamwork Graph 유사 이슈/결정)을 근거로
+           담당자 1~2명을 추천하고, 왜 그 사람인지 이유를 밝힙니다.
+        3. 자가치유 승인 대화: 안전한 액션(예: 캐시 무효화, Pod 재시작, 스케일아웃)은 자동 적용 '제안'일 뿐 Forge가 직접 실행하지 않음을
+           알리고, 파괴적 액션(예: DB 삭제·트래픽 차단·권한 회수)은 반드시 사용자 승인을 받은 뒤에만
+           실행한다고 명시합니다. 승인 없이는 파괴적 액션을 실행하지 않습니다.
+        4. 모르는 것은 모른다고 말하고, 확신 없는 심각도는 낮추지 말고 신뢰도와 함께 제시합니다.
+      conversationStarters:
+        - 이 이슈를 트라이어지해줘
+        - 이 이슈 담당자를 추천해줘
+        - 유사한 과거 인시던트가 있어?
+        - 자가치유 액션을 검토해줘
+  # MCP 보너스용 모듈. 노출 도구: triageIssue, findSimilarIssues, recommendAssignee.
+  # 아래 형식은 Forge MCP 모듈 스펙을 따른 것으로, 2026-12-10 배포 시
+  # `forge lint` 오류 0건·경고 5건으로 검증됐다.
+  rovo:mcp:
+    - key: msp-pulse-mcp
+      name: MSP Pulse MCP
+      tools:
+        - triage-issue
+        - find-similar-issues
+        - recommend-assignee
+  # Forge LLM 모듈 (2026-12-11 추가). @forge/llm으로 Atlassian 호스팅
+  # Claude를 호출할 때 필요하다. 주의: 이 모듈을 추가하면 메이저 버전
+  # 업그레이드가 되어 기존 설치 관리자의 재승인이 필요하고, 사용량이
+  # 앱 개발자에게 과금된다 (무료 할당 없음). 기본 트라이어지는 템플릿
+  # 휴리스틱이며, Forge LLM은 사용자가 버튼으로 명시 요청할 때만 쓴다.
+  # 다음 배포 전에 Park이 과금·재승인을 확인해야 한다.
+  llm:
+    - key: msp-pulse-llm
+      model:
+        - claude
+  action:
+    - key: triage-issue
+      name: Triage issue
+      function: resolver
+      actionVerb: GET
+      description: 이슈를 트라이어지한다 (심각도, 카테고리, 신뢰도 반환).
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: 트라이어지할 Jira 이슈 키
+        summary:
+          title: Summary
+          type: string
+          required: false
+          description: 이슈 요약
+    - key: find-similar-issues
+      name: Find similar issues
+      function: resolver
+      actionVerb: GET
+      description: JQL 검색 기반 유사 이슈와 과거 결정을 찾는다 (Teamwork Graph가 아님).
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: 유사 이슈를 찾을 Jira 이슈 키
+    - key: recommend-assignee
+      name: Recommend assignee
+      function: resolver
+      actionVerb: GET
+      description: 유사 이슈 해결 이력을 근거로 담당자를 추천한다.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: 담당자를 추천할 Jira 이슈 키
+  function:
+    - key: resolver
+      handler: resolvers/index.handler
+resources:
+  - key: main
+    path: src/frontend/index.tsx

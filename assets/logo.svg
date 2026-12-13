@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="MSP Pulse logo">
+  <rect width="120" height="120" rx="24" fill="#1b2f6b"/>
+  <path d="M60 18 L96 34 L96 62 C96 84 80 100 60 106 C40 100 24 84 24 62 L24 34 Z" fill="#ffffff"/>
+  <path d="M60 30 L88 42 L88 62 C88 78 76 90 60 95 C44 90 32 78 32 62 L32 42 Z" fill="#1b2f6b"/>
+  <path d="M14 66 L46 66 L54 54 L66 80 L74 52 L82 66 L106 66" stroke="#e63946" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

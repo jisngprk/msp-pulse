@@ -1,0 +1,26 @@
+# 의존성·빌드 산출물
+node_modules/
+dist/
+build/
+
+# 비밀정보 — 절대 커밋하지 않는다
+.env
+.env.*
+!.env.example
+.forge-home/
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+*credentials*
+*secret*
+id_rsa*
+id_ed25519*
+
+# Forge·에디터
+.forge/
+.vscode/
+.idea/
+*.log
+.DS_Store

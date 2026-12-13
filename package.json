@@ -1,0 +1,28 @@
+{
+  "dependencies": {
+    "@forge/api": "^5.3.0",
+    "@forge/bridge": "^5.3.0",
+    "@forge/llm": "^1.1.1",
+    "@forge/react": "^11.3.0",
+    "@forge/resolver": "^1.6.0"
+  },
+  "description": "MSP Pulse — Codegeist 2026용 Forge 앱. MSP 인시던트 트라이어지(규칙·TF-IDF·템플릿 휴리스틱 3경로) + 자가치유 승인(Forge Storage 기록) + FinOps를 Jira 이슈 패널 / Rovo 에이전트 / MCP로 노출한다. Forge LLM은 사용자가 명시 요청할 때만 호출한다.",
+  "devDependencies": {
+    "@forge/cli": "^13.0.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "main": "src/resolvers/index.ts",
+  "name": "msp-pulse-forge",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "build": "echo \"Forge 앱은 'forge deploy'로 빌드·배포한다. 배포 절차는 scripts/deploy.sh 참조.\"",
+    "deploy": "bash scripts/deploy.sh",
+    "lint": "echo \"린트 미설정: @forge/cli 설치 후 'forge lint' 또는 ESLint 설정 추가 예정\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "version": "2.1.0"
+}
